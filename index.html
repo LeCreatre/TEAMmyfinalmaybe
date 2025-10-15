@@ -3,88 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TEAMmy's Run — игра маскота TEAM University</title>
-  <meta name="theme-color" content="#132766" />
+  <title>TEAMmy's Run — однофайловая игра</title>
+  <meta name="theme-color" content="#132766"/>
   <link rel="manifest" href="./manifest.webmanifest">
   <style>
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, 'Segoe UI', Inter, sans-serif;
-      background: linear-gradient(180deg, #F6F7FB, #EAEFFC 50%, #E8F6FF);
-      user-select: none;
-      overflow: hidden;
-    }
-    canvas { display: block; margin: auto; }
-    #ui { position: fixed; top: 10px; left: 10px; color: #132766; font-weight: bold; }
+    body { margin: 0; background: #f0f2f9; font-family: system-ui; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    canvas { border-radius: 20px; box-shadow: 0 8px 20px rgba(19,39,102,.18); }
   </style>
 </head>
 <body>
   <canvas id="game" width="960" height="360"></canvas>
-  <div id="ui">Счёт: <span id="score">0</span> | Рекорд: <span id="best">0</span></div>
-
   <script>
-  const cvs = document.getElementById("game"), ctx = cvs.getContext("2d");
-  const scoreEl = document.getElementById("score"), bestEl = document.getElementById("best");
-  const LS = "teammy_best"; let best = +localStorage.getItem(LS) || 0; bestEl.textContent = best;
-
+  const cvs = document.getElementById('game'), ctx = cvs.getContext('2d');
   const rand = (a,b)=>Math.random()*(b-a)+a;
-
-  let player = {x:120,y:300,vy:0,grounded:true};
-  let obstacles = [], score=0, speed=5, over=false;
-
-  function jump(){
-    if(player.grounded){ player.vy=-13; player.grounded=false; }
-  }
-  window.addEventListener("keydown",e=>{ if(e.code==="Space"){ e.preventDefault(); if(over) reset(); else jump(); }});
-  window.addEventListener("pointerdown",()=>{ if(over) reset(); else jump(); });
-
-  function reset(){ score=0; speed=5; player={x:120,y:300,vy:0,grounded:true}; obstacles=[]; over=false; loop(); }
-
-  function update(){
-    speed += 0.002;
-    player.vy += 0.8;
-    player.y += player.vy;
-    if(player.y>300){player.y=300; player.vy=0; player.grounded=true;}
-
-    if(Math.random()<0.02) obstacles.push({x:960,y:300,w:rand(20,30),h:rand(40,60)});
-    obstacles.forEach(o=>o.x-=speed);
-    obstacles = obstacles.filter(o=>o.x+o.w>0);
-
-    for(const o of obstacles){
-      if(player.x<o.x+o.w && player.x+30>o.x && player.y<o.y+o.h && player.y+40>o.y){
-        over=true;
-        if(score>best){best=score;localStorage.setItem(LS,best);}
-      }
-    }
-    if(!over) score++;
-    scoreEl.textContent = score; bestEl.textContent = best;
-  }
-
-  function draw(){
-    ctx.clearRect(0,0,960,360);
-    ctx.fillStyle="#EAEFFC"; ctx.fillRect(0,0,960,360);
-    ctx.fillStyle="#132766"; ctx.fillRect(0,340,960,20);
-    ctx.fillStyle="#C9301F";
-    ctx.fillRect(player.x,player.y-40,30,40);
-    ctx.fillStyle="#132766";
-    obstacles.forEach(o=>ctx.fillRect(o.x,o.y-o.h,o.w,o.h));
-    if(over){
-      ctx.fillStyle="#132766"; ctx.font="bold 26px system-ui";
-      ctx.fillText("Столкновение! Нажми пробел или тап — рестарт",100,180);
-    }
-  }
-
-  function loop(){
-    update(); draw();
-    if(!over) requestAnimationFrame(loop);
-  }
+  let player = {x:120,y:300,vy:0,g:0.8,jump:-13,groundY:300,alive:true};
+  let obstacles = [], speed=6, score=0, best=0, over=false;
+  function reset(){ player.y=player.groundY; player.vy=0; obstacles=[]; speed=6; score=0; over=false; loop(); }
+  function drawPlayer(){ ctx.fillStyle='#C9301F'; ctx.fillRect(player.x-10,player.y-20,20,20); }
+  function drawObstacles(){ ctx.fillStyle='#132766'; obstacles.forEach(o=>ctx.fillRect(o.x,o.y-20,10,20)); }
+  function update(){ player.vy+=player.g; player.y+=player.vy; if(player.y>player.groundY){player.y=player.groundY; player.vy=0;} obstacles.forEach(o=>o.x-=speed); if(rand(0,1)<0.02) obstacles.push({x:cvs.width,y:300}); if(obstacles[0] && obstacles[0].x<-20) obstacles.shift(); obstacles.forEach(o=>{if(Math.abs(player.x-o.x)<15 && Math.abs(player.y-o.y)<20){over=true;}}); }
+  function loop(){ ctx.clearRect(0,0,cvs.width,cvs.height); update(); drawPlayer(); drawObstacles(); if(!over){ requestAnimationFrame(loop);} else { ctx.fillStyle='#132766'; ctx.font='20px sans-serif'; ctx.fillText('Столкновение! Нажми пробел или тап — рестарт',120,100);} }
+  window.addEventListener('keydown',e=>{ if(e.code==='Space'){ if(over){reset();} else if(player.y>=player.groundY){player.vy=player.jump;} }});
+  window.addEventListener('pointerdown',()=>{ if(over){reset();} else if(player.y>=player.groundY){player.vy=player.jump;} });
   loop();
-  </script>
-
-  <script>
-    if('serviceWorker' in navigator){
-      window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-    }
   </script>
 </body>
 </html>
