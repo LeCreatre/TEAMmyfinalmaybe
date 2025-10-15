@@ -1,0 +1,16 @@
+{
+  "name": "TEAMmy's Run",
+  "short_name": "TEAMmy",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F6F7FB",
+  "theme_color": "#132766",
+  "description": "Весёлая игра с маскотом TEAM University. Прыгай, набирай очки и побивай рекорд!",
+  "icons": [
+    {
+      "src": "https://teamuni.uz/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}
